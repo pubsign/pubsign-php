@@ -19,11 +19,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up PHP 8.3
-        uses: shivammathur/setup-php@25a3d74b761b6c5a377201723a98a8858d21d837 # v2.32.0
-        with:
-          php-version: "8.3"
-          extensions: sodium, curl
-
       - name: Run 10/10 Golden Conformance Vectors
-        run: php tests/conformance.php
+        run: |
+          php -v
+          php tests/conformance.php
