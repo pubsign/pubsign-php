@@ -1,0 +1,29 @@
+name: PHP Conformance CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@25a3d74b761b6c5a377201723a98a8858d21d837 # v2.32.0
+        with:
+          php-version: "8.3"
+          extensions: sodium, curl
+
+      - name: Run 10/10 Golden Conformance Vectors
+        run: php tests/conformance.php

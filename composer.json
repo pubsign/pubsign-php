@@ -1,0 +1,21 @@
+{
+  "name": "pubsign/pubsign",
+  "description": "Official zero-dependency PHP 8.1+ SDK for Public Sign (_pubsign) v1 (RFC 9421 Ed25519, RFC 9530 Content-Digest).",
+  "type": "library",
+  "license": "Apache-2.0",
+  "homepage": "https://docs.pubsign.org/sdks",
+  "require": {
+    "php": ">=8.1",
+    "ext-sodium": "*",
+    "ext-curl": "*",
+    "ext-json": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "PubSign\\": "src/"
+    }
+  },
+  "scripts": {
+    "test": "php tests/conformance.php"
+  }
+}
