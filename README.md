@@ -1,6 +1,6 @@
 # `pubsign-php` (Official PHP SDK)
 
-Zero-dependency PHP 8.1+ reference checker for **Public Sign (`_pubsign`) v1** using built-in `ext-sodium` (Ed25519), `hash('sha256')` (RFC 9530), and `ext-curl` (IETF `draft-heggie-pubsign-00`).
+Zero-dependency PHP 8.1+ reference checker for **Public Sign (`_pubsign`) v1** using built-in `ext-sodium` (Ed25519), `hash('sha256')` (RFC 9530), and `ext-curl` (IETF `draft-heggie-pubsign-01`).
 
 - **Documentation:** [docs.pubsign.org](https://docs.pubsign.org/)
 - **Live Checker & Conformance:** [pubsign.org](https://pubsign.org/)
