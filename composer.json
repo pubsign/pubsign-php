@@ -4,6 +4,19 @@
   "type": "library",
   "license": "Apache-2.0",
   "homepage": "https://docs.pubsign.org/sdks",
+  "keywords": ["pubsign", "rfc9421", "rfc9530", "ed25519", "dnssec", "http-message-signatures"],
+  "authors": [
+    {
+      "name": "Public Sign Contributors",
+      "email": "standards@trooth.co",
+      "homepage": "https://pubsign.org"
+    }
+  ],
+  "support": {
+    "issues": "https://github.com/pubsign/pubsign-php/issues",
+    "source": "https://github.com/pubsign/pubsign-php",
+    "docs": "https://docs.pubsign.org/sdks"
+  },
   "require": {
     "php": ">=8.1",
     "ext-sodium": "*",
