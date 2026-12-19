@@ -8,7 +8,7 @@ namespace PubSign;
 
 final class PubSign
 {
-    public const VERSION = '0.2.1';
+    public const VERSION = '1.1.0';
 
     private static function normalizeDomain(string $domain): string
     {
@@ -31,6 +31,9 @@ final class PubSign
         if ($dnsCname !== null && trim($dnsCname) !== '') {
             return ['ok' => false, 'error' => 'origin_mismatch: CNAME delegation forbidden on _pubsign'];
         }
+        if (preg_match('/[^\x20-\x7E]/', $txt)) {
+            return ['ok' => false, 'error' => 'invalid_dns_record: TXT record contains non-ASCII or control characters'];
+        }
         if (strlen($txt) > 254) {
             return ['ok' => false, 'error' => 'invalid_dns_record: TXT record exceeds 254 octets'];
         }
@@ -44,18 +47,37 @@ final class PubSign
             if ($eq === false) {
                 return ['ok' => false, 'error' => 'invalid_dns_record: malformed tag'];
             }
-            $parts[trim(substr($seg, 0, $eq))] = trim(substr($seg, $eq + 1));
+            $tagKey = trim(substr($seg, 0, $eq));
+            if (array_key_exists($tagKey, $parts)) {
+                return ['ok' => false, 'error' => 'invalid_dns_record: duplicate tag ' . $tagKey];
+            }
+            $parts[$tagKey] = trim(substr($seg, $eq + 1));
         }
         if (($parts['v'] ?? '') !== 'pubsign1') {
             return ['ok' => false, 'error' => 'invalid_dns_record: version must be pubsign1'];
         }
-        if (($parts['alg'] ?? '') !== 'ed25519') {
-            return ['ok' => false, 'error' => 'invalid_dns_record: alg must be ed25519'];
+        $alg = $parts['alg'] ?? '';
+        if ($alg !== 'ed25519' && $alg !== 'ml-dsa-65') {
+            return ['ok' => false, 'error' => 'invalid_dns_record: unsupported alg'];
         }
         $k = $parts['k'] ?? '';
-        $rawKey = self::base64UrlDecode($k);
-        if ($rawKey === null || strlen($rawKey) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
-            return ['ok' => false, 'error' => 'invalid_dns_record: k must be 32-byte base64url Ed25519 key'];
+        $kh = $parts['kh'] ?? '';
+        $rawKey = '';
+        if ($k !== '') {
+            $decoded = self::base64UrlDecode($k);
+            if ($decoded === null || strlen($decoded) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES || $decoded === str_repeat("\0", 32)) {
+                return ['ok' => false, 'error' => 'invalid_dns_record: k must be non-zero 32-byte base64url Ed25519 key'];
+            }
+            $rawKey = $decoded;
+        }
+        if ($kh !== '') {
+            $decodedKh = self::base64UrlDecode($kh);
+            if ($decodedKh === null || strlen($decodedKh) !== 32 || strlen($kh) !== 43) {
+                return ['ok' => false, 'error' => 'invalid_dns_record: kh must be 43-char base64url SHA-256 thumbprint'];
+            }
+        }
+        if ($alg === 'ed25519' && $k === '' && $kh === '') {
+            return ['ok' => false, 'error' => 'invalid_dns_record: missing k or kh for ed25519'];
         }
         $jwks = $parts['jwks'] ?? '';
         $u = parse_url($jwks);
@@ -70,8 +92,9 @@ final class PubSign
         return [
             'ok' => true,
             'version' => 'pubsign1',
-            'alg' => 'ed25519',
+            'alg' => $alg,
             'k' => $k,
+            'kh' => $kh,
             'pubkey' => $rawKey,
             'jwks' => $jwks,
         ];
@@ -235,7 +258,8 @@ final class PubSign
     /** @return array<string,mixed> */
     public static function checkLiveDomain(string $domain): array
     {
-        $ch = curl_init('https://pubsign.org/api/v1/check?domain=' . rawurlencode($domain));
+        $base = rtrim((string)(getenv('PUBSIGN_API_ENDPOINT') ?: 'https://pubsign.org/api/v1/check'), '/');
+        $ch = curl_init($base . '?domain=' . rawurlencode($domain));
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 5,
